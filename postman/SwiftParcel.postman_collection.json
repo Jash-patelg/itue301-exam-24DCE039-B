@@ -1,0 +1,591 @@
+{
+  "info": {
+    "name": "SwiftParcel Courier Booking & Tracking API",
+    "_postman_id": "a7f14b63-6a2f-4e3f-9d1a-1234567890ab",
+    "description": "ITUE301 Practical Examination Set A - Complete API & Automated Test Collection for SwiftParcel",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "agentToken", "value": "" },
+    { "key": "hubId", "value": "" },
+    { "key": "nonOperationalHubId", "value": "" },
+    { "key": "parcelId", "value": "" },
+    { "key": "cancelParcelId", "value": "" },
+    { "key": "trackingId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01. Register Customer (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+              "const json = pm.response.json();",
+              "pm.test('Role is always customer', () => pm.expect(json.customer.role).to.eql('customer'));",
+              "pm.test('Password hash is never returned', () => pm.expect(json.customer.password).to.be.undefined);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Customer\",\n  \"email\": \"postman.customer@swiftparcel.com\",\n  \"password\": \"Customer@1234\",\n  \"phone\": \"9876543210\",\n  \"role\": \"agent\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "register"]
+        }
+      }
+    },
+    {
+      "name": "02. Register Duplicate Email (409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Duplicate email returns 409', () => pm.response.to.have.status(409));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Customer\",\n  \"email\": \"postman.customer@swiftparcel.com\",\n  \"password\": \"Customer@1234\",\n  \"phone\": \"9876543210\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "register"]
+        }
+      }
+    },
+    {
+      "name": "03. Customer Login (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('JWT token returned', () => pm.expect(json.token).to.be.a('string'));",
+              "pm.collectionVariables.set('token', json.token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"postman.customer@swiftparcel.com\",\n  \"password\": \"Customer@1234\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "04. Seeded Agent Login (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Agent login returns 200', () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test('Role is agent', () => pm.expect(json.customer.role).to.eql('agent'));",
+              "pm.collectionVariables.set('agentToken', json.token);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"agent@swiftparcel.com\",\n  \"password\": \"Agent@1234\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "05. Missing Token on Protected Route (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Missing token returns 401', () => pm.response.to.have.status(401));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/parcels/my",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels", "my"]
+        }
+      }
+    },
+    {
+      "name": "06. Get Hubs - First Request (X-Cache: MISS)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('X-Cache header is MISS', () => pm.expect(pm.response.headers.get('X-Cache')).to.eql('MISS'));",
+              "const hubs = pm.response.json().hubs;",
+              "const operational = hubs.find(h => h.isOperational === true);",
+              "const offline = hubs.find(h => h.isOperational === false);",
+              "if (operational) pm.collectionVariables.set('hubId', operational._id);",
+              "if (offline) pm.collectionVariables.set('nonOperationalHubId', offline._id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/hubs",
+          "host": ["{{baseUrl}}"],
+          "path": ["hubs"]
+        }
+      }
+    },
+    {
+      "name": "07. Get Hubs - Repeated Request (X-Cache: HIT)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('X-Cache header is HIT', () => pm.expect(pm.response.headers.get('X-Cache')).to.eql('HIT'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/hubs",
+          "host": ["{{baseUrl}}"],
+          "path": ["hubs"]
+        }
+      }
+    },
+    {
+      "name": "08. Agent Update Hub Status & Invalidate Cache (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Hub update returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Updated hub returned', () => pm.expect(pm.response.json().hub._id).to.eql(pm.collectionVariables.get('hubId')));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isOperational\": true\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/hubs/{{hubId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["hubs", "{{hubId}}"]
+        }
+      }
+    },
+    {
+      "name": "09. Get Hubs After Invalidation (X-Cache: MISS)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('X-Cache header is MISS after invalidation', () => pm.expect(pm.response.headers.get('X-Cache')).to.eql('MISS'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/hubs",
+          "host": ["{{baseUrl}}"],
+          "path": ["hubs"]
+        }
+      }
+    },
+    {
+      "name": "10. Invalid Parcel Input (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Invalid parcel input returns 400', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"originHubId\": \"{{hubId}}\",\n  \"destinationCity\": \"\",\n  \"weightKg\": \"invalid\",\n  \"serviceType\": \"fast\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels"]
+        }
+      }
+    },
+    {
+      "name": "11. Book Parcel at Non-Operational Hub (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Non-operational hub returns 400', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"originHubId\": \"{{nonOperationalHubId}}\",\n  \"destinationCity\": \"Chennai\",\n  \"weightKg\": 2,\n  \"serviceType\": \"standard\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels"]
+        }
+      }
+    },
+    {
+      "name": "12. Book Express Parcel (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Book parcel returns 201', () => pm.response.to.have.status(201));",
+              "const parcel = pm.response.json().parcel;",
+              "pm.test('Server charge for 2 kg express is 135', () => pm.expect(parcel.charge).to.eql(135));",
+              "pm.collectionVariables.set('parcelId', parcel._id);",
+              "pm.collectionVariables.set('trackingId', parcel.trackingId);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"originHubId\": \"{{hubId}}\",\n  \"destinationCity\": \"Hyderabad\",\n  \"weightKg\": 2,\n  \"serviceType\": \"express\",\n  \"charge\": 10\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels"]
+        }
+      }
+    },
+    {
+      "name": "13. Book Standard Parcel for Cancellation Test (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Book standard parcel returns 201', () => pm.response.to.have.status(201));",
+              "const parcel = pm.response.json().parcel;",
+              "pm.test('Server charge for 3 kg standard is 110', () => pm.expect(parcel.charge).to.eql(110));",
+              "pm.collectionVariables.set('cancelParcelId', parcel._id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"originHubId\": \"{{hubId}}\",\n  \"destinationCity\": \"Kochi\",\n  \"weightKg\": 3,\n  \"serviceType\": \"standard\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels"]
+        }
+      }
+    },
+    {
+      "name": "14. View My Parcels (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Get my parcels returns 200', () => pm.response.to.have.status(200));",
+              "const parcels = pm.response.json().parcels;",
+              "pm.test('At least one parcel returned', () => pm.expect(parcels.length).to.be.above(0));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/parcels/my",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels", "my"]
+        }
+      }
+    },
+    {
+      "name": "15. Customer Accessing Agent Status Update (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Wrong role returns 403', () => pm.response.to.have.status(403));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"in-transit\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels/{{parcelId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels", "{{parcelId}}", "status"]
+        }
+      }
+    },
+    {
+      "name": "16. Invalid MongoDB ObjectId (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Invalid MongoDB ID returns 400', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"in-transit\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels/invalid-mongo-id/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels", "invalid-mongo-id", "status"]
+        }
+      }
+    },
+    {
+      "name": "17. Invalid Skipped Status Transition (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Skipped status transition returns 400', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"delivered\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels/{{parcelId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels", "{{parcelId}}", "status"]
+        }
+      }
+    },
+    {
+      "name": "18. Agent Advance Parcel Status to in-transit (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Valid forward transition returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Status updated to in-transit', () => pm.expect(pm.response.json().parcel.status).to.eql('in-transit'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"in-transit\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels/{{parcelId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels", "{{parcelId}}", "status"]
+        }
+      }
+    },
+    {
+      "name": "19. Invalid Backward Status Transition (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Backward transition returns 400', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{agentToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"booked\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/parcels/{{parcelId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels", "{{parcelId}}", "status"]
+        }
+      }
+    },
+    {
+      "name": "20. Cancel Own Booked Parcel (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Cancel own booked parcel returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Status updated to cancelled', () => pm.expect(pm.response.json().parcel.status).to.eql('cancelled'));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/parcels/{{cancelParcelId}}/cancel",
+          "host": ["{{baseUrl}}"],
+          "path": ["parcels", "{{cancelParcelId}}", "cancel"]
+        }
+      }
+    }
+  ]
+}
