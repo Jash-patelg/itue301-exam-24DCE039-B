@@ -353,11 +353,3 @@ When running three backend instances behind a load balancer, in-memory `node-cac
 
 ---
 
-## 24. Manual Tests Still Pending
-
-The following manual GUI captures remain pending by the student for final submission evidence:
-
-1. **Postman Desktop Collection Run (`postman/SwiftParcel.postman_collection.json`):** Capture screenshots of `POST /api/v1/parcels` (`201`), an actual `400` or `409` response, `X-Cache: MISS` and `X-Cache: HIT` headers, and record the 3 `MISS` / 3 `HIT` Postman GUI timings.
-2. **Browser DevTools Slow 3G Network Screenshot:** Capture DevTools Network tab under `Slow 3G` showing `AgentPanel-*.js` omitted on `/my-parcels` and loaded on `/agent`.
-3. **Backend Console Terminal Screenshot:** Capture a terminal screenshot showing `[POST] [/api/v1/parcels] [201]` logged before `[NOTIFY] done`.
-4. **MongoDB Compass / Atlas Screenshot:** Capture an actual saved `Parcel` document inside the `Parcel` collection.
